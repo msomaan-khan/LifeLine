@@ -80,7 +80,8 @@ tests/api.test.js      automated API tests
 1. Push to GitHub. On render.com create a **Web Service** from the repo.
 2. Build command `npm ci`, start command `npm start`. **Do not run `npm run seed` during deploy**, since the seed command wipes existing records. Seed a disposable local demo database only.
 3. Environment: `NODE_VERSION=22.13.0`, `NODE_ENV=production`, `SESSION_SECRET=<long random string>` (generated securely).
-4. Free instances reset the disk on redeploy, so the seed runs each build. For permanent data add a Render disk and set `DB_FILE=/var/data/lifeline.db`.
+4. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (private, at least 12 characters and at most 72 UTF-8 bytes) in Render environment variables. A fresh production database creates its administrator on startup. Never commit these values.
+5. Free instances may reset the disk on restart or redeploy. Do not seed public instances; use synthetic demo accounts only. For permanent data add a Render disk and set `DB_FILE=/var/data/lifeline.db`.
 
 ## Out of scope (future work)
 Email verification (FR-02) and email alerts (FR-13) need an email service; maps, SMS, payments and a mobile app were excluded in the SRS.

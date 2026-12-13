@@ -4,11 +4,20 @@ const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const helmet = require('helmet');
-const { expireOldRequests } = require('./src/db');
+const { db, expireOldRequests } = require('./src/db');
 
 const app = express();
 const PROD = process.env.NODE_ENV === 'production';
 if (!process.env.SESSION_SECRET && PROD) throw new Error('SESSION_SECRET must be set in production');
+// Bootstrap a private administrator on an empty deployment, without demo passwords.
+if (PROD && !db.prepare("SELECT 1 FROM users WHERE role = 'admin'").get()) {
+  const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || '';
+  if (!require('./src/validate').isEmail(email) || password.length < 12 || Buffer.byteLength(password, 'utf8') > 72)
+    throw new Error('Set ADMIN_EMAIL and a private ADMIN_PASSWORD (12–72 bytes) for initial deployment.');
+  const hash = require('bcryptjs').hashSync(password, 10);
+  db.prepare("INSERT INTO users (name,email,password_hash,role) VALUES (?,?,?,'admin')").run('Site Admin',email,hash);
+}
 if (PROD) app.set('trust proxy', 1); // Render/Railway sit behind an HTTPS proxy
 
 // Security headers incl. a Content-Security-Policy (blocks injected inline scripts – XSS defence).

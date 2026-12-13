@@ -6,7 +6,10 @@ const v = require('../validate');
 
 // Simple in-memory limit: 5 failed logins per email+IP per 15 minutes (slows password guessing).
 const failed = new Map();
-const tooMany = key => (failed.get(key) || []).filter(t => Date.now() - t < 15 * 60000).length >= 5;
+const WINDOW = 15 * 60000;
+const recent = key => (failed.get(key) || []).filter(t => Date.now() - t < WINDOW);
+const tooMany = key => recent(key).length >= 5;
+setInterval(() => { for (const key of failed.keys()) { const times = recent(key); if (times.length) failed.set(key, times); else failed.delete(key); } }, WINDOW).unref();
 
 router.post('/register', (req, res) => {
   const b = req.body;
@@ -15,8 +18,8 @@ router.post('/register', (req, res) => {
   const errors = v.check([
     ['name', name.length >= 2 && name.length <= 60, 'Enter your name (2 to 60 characters).'],
     ['email', v.isEmail(email), 'Enter a valid email address.'],
-    ['password', typeof password === 'string' && password.length >= 8 && /\d/.test(password),
-      'Password needs at least 8 characters including a number.'],
+    ['password', typeof password === 'string' && password.length >= 8 && Buffer.byteLength(password, 'utf8') <= 72 && /\d/.test(password),
+      'Password needs at least 8 characters including a number, and at most 72 UTF-8 bytes.'],
     ['role', ['donor', 'requester'].includes(role), 'Choose donor or requester.'],
     ['phone', v.isPhone(phone), 'Enter a valid phone number, e.g. 0300 1234567.'],
     ['blood_group', role !== 'donor' || v.GROUPS.includes(group), 'Choose your blood group.'],
@@ -31,7 +34,8 @@ router.post('/register', (req, res) => {
   const info = db.prepare(`INSERT INTO users (name, email, password_hash, role, phone, blood_group, city, area)
                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(name, email, hash, role, phone, role === 'donor' ? group : null, role === 'donor' ? city : null, role === 'donor' ? area : null);
-  req.session.regenerate(() => {
+  req.session.regenerate(err => {
+    if (err) return res.status(500).json({ error: 'Unable to start session.' });
     req.session.userId = info.lastInsertRowid;
     res.status(201).json({ id: info.lastInsertRowid, name, role });
   });
@@ -42,8 +46,8 @@ router.post('/login', (req, res) => {
   const key = email + '|' + req.ip;
   if (tooMany(key)) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
-  if (!user || !bcrypt.compareSync(String(password), user.password_hash)) {
-    failed.set(key, [...(failed.get(key) || []), Date.now()]);
+  if (!user || typeof password !== 'string' || Buffer.byteLength(password, 'utf8') > 72 || !bcrypt.compareSync(password, user.password_hash)) {
+    failed.set(key, [...recent(key), Date.now()]);
     return res.status(401).json({ error: 'Email or password is incorrect.' });
   }
   if (user.status !== 'active') return res.status(403).json({ error: 'This account has been suspended.' });

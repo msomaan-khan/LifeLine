@@ -9,7 +9,7 @@ const app = require('../server');
 let server, base;
 
 before(() => new Promise(r => { server = app.listen(0, () => { base = `http://localhost:${server.address().port}`; r(); }); }));
-after(() => { server.closeAllConnections(); server.close(); for (const s of ['', '-wal', '-shm']) fs.rmSync(process.env.DB_FILE + s, { force: true }); });
+after(() => { server.closeAllConnections(); server.close(); require('../src/db').db.close(); for (const s of ['', '-wal', '-shm']) fs.rmSync(process.env.DB_FILE + s, { force: true }); });
 
 // Tiny client that keeps the session cookie between calls, like a browser.
 function client() {
@@ -150,4 +150,17 @@ test('FR-12 accepted requests expire and cannot receive later responses', async 
   db.prepare("UPDATE requests SET expires_at = datetime('now', '-1 minute') WHERE id = ?").run(created.body.id);
   expireOldRequests();
   assert.equal(db.prepare('SELECT status FROM requests WHERE id = ?').get(created.body.id).status, 'expired');
+});
+
+test('Contact privacy: unrelated requester cannot see another request', async () => {
+  const c = await login('maria@lifeline.test');
+  const mine = (await c('GET', '/api/requests/mine')).body.requests;
+  assert.ok(!mine.some(r => r.hospital === 'Test Hospital'));
+  const publicRows = (await client()('GET', '/api/requests')).body.requests;
+  assert.ok(publicRows.every(r => !('phone' in r) && !('donors' in r)));
+});
+test('Registration rejects passwords exceeding bcrypt byte limit', async () => {
+  const r = await client()('POST', '/api/auth/register', {name:'Long Password',email:'long@example.com',password:'a'.repeat(72)+'1',role:'requester',phone:'0300 1234567'});
+  assert.equal(r.status,400);
+  assert.ok(r.body.errors.password);
 });

@@ -81,7 +81,7 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 .empty p{margin:6px 0 14px}
 
 /* Sections */
-.pg{padding:36px 0 64px}
+.pg{padding-top:36px;padding-bottom:64px}
 .lead{font-size:18px;color:var(--mute);margin:12px 0 24px;max-width:56ch}
 .subtitle{margin:8px 0 20px}
 .sec-head{display:flex;justify-content:space-between;align-items:end;margin:40px 0 16px;gap:12px;flex-wrap:wrap}
@@ -133,6 +133,7 @@ details p{margin-top:8px;color:var(--mute)}
 .articles p{margin-top:8px}
 
 /* Dashboard */
+#dash-body{min-height:100vh}
 .dash{display:grid;grid-template-columns:220px 1fr;gap:28px}
 .side{display:flex;flex-direction:column;gap:4px;align-self:start;position:sticky;top:80px}
 .side a{padding:10px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500}
@@ -181,3 +182,8 @@ details p{margin-top:8px;color:var(--mute)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
+/* Keep dashboard content inside narrow viewports. */
+.dash > *, .item > *, .f2 > * {min-width:0}
+#dash-body .card {overflow-wrap:anywhere}
+#dash-body .item-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media(max-width:480px){.grid,.articles{grid-template-columns:minmax(0,1fr)} .row>*{min-width:0} .side a{flex:none} #dash-body .item-actions .btn{width:100%}}
