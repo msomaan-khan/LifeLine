@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard – LifeLine</title>
+<meta name="description" content="Your LifeLine dashboard.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap">
+<link rel="stylesheet" href="/css/style.css">
+<script src="/js/common.js" defer></script><script src="/js/dashboard.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="logo" href="/" aria-label="LifeLine home"><svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 1C13 1 2 13 2 19a11 11 0 0 0 22 0C24 13 13 1 13 1z" fill="#C8283A"/><path d="M6 19h4l2-4 3 7 2-3h3" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>LifeLine</a>
+<nav class="main-nav" id="main-nav" aria-label="Main"><a href="/">Home</a><a href="/search">Search Donors</a><a href="/requests">Active Requests</a><a href="/faq">Eligibility &amp; FAQs</a><a href="/about">About</a></nav>
+<div class="actions" id="auth-out"><a class="link-btn wide-only" href="/login">Login</a><a class="btn outline wide-only" href="/register">Register</a><a class="btn" href="/post-request">Post request</a></div>
+<div class="actions" id="auth-in" hidden><a class="link-btn" href="/admin" id="admin-link" hidden>Admin</a><a class="link-btn" href="/dashboard" id="user-link">Dashboard</a><button class="btn outline" type="button" id="logout-btn">Log out</button></div>
+<button class="link-btn menu-btn" type="button" id="menu-btn" aria-controls="main-nav" aria-expanded="false">Menu</button>
+</div></header>
+<main id="main">
+<div class="wrap pg"><div class="dash">
+<nav class="side" aria-label="Dashboard" id="side"></nav>
+<div id="dash-body"><p class="mute">Loading your dashboard…</p></div>
+</div></div>
+</main>
+<footer class="site-footer"><div class="wrap">
+<h2>LifeLine</h2>
+<p>LifeLine connects blood donors and requesters. It does not replace hospital blood banks. In an emergency also contact your nearest hospital. <a href="/faq">Eligibility &amp; FAQs</a> · <a href="/about">About</a></p>
+<p>CS344 Web Engineering project – Habibullah Khaliqyar, Faiq Ayoubi, Mohammad Soman Khan.</p>
+</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

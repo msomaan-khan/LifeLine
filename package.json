@@ -1,0 +1,25 @@
+{
+  "name": "lifeline",
+  "version": "1.0.0",
+  "description": "LifeLine – Blood Donor Network (CS344 Web Engineering project)",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test tests/api.test.js",
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node db/seed.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

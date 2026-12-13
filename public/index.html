@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home – LifeLine</title>
+<meta name="description" content="Find verified blood donors by blood group and city.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap">
+<link rel="stylesheet" href="/css/style.css">
+<script src="/js/common.js" defer></script><script src="/js/home.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="logo" href="/" aria-label="LifeLine home"><svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 1C13 1 2 13 2 19a11 11 0 0 0 22 0C24 13 13 1 13 1z" fill="#C8283A"/><path d="M6 19h4l2-4 3 7 2-3h3" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>LifeLine</a>
+<nav class="main-nav" id="main-nav" aria-label="Main"><a href="/" aria-current="page">Home</a><a href="/search">Search Donors</a><a href="/requests">Active Requests</a><a href="/faq">Eligibility &amp; FAQs</a><a href="/about">About</a></nav>
+<div class="actions" id="auth-out"><a class="link-btn wide-only" href="/login">Login</a><a class="btn outline wide-only" href="/register">Register</a><a class="btn" href="/post-request">Post request</a></div>
+<div class="actions" id="auth-in" hidden><a class="link-btn" href="/admin" id="admin-link" hidden>Admin</a><a class="link-btn" href="/dashboard" id="user-link">Dashboard</a><button class="btn outline" type="button" id="logout-btn">Log out</button></div>
+<button class="link-btn menu-btn" type="button" id="menu-btn" aria-controls="main-nav" aria-expanded="false">Menu</button>
+</div></header>
+<main id="main">
+<div class="wrap">
+<section class="hero" aria-labelledby="hero-title"><div>
+<h1 id="hero-title">Find a verified blood donor in your city</h1>
+<p class="lead">Pick a blood group and a city. Phone numbers stay private until a donor says yes.</p>
+<form id="hero-form" action="/search" method="get">
+<p class="step-label" id="grp-label">1. Blood group</p>
+<div class="chips" id="hero-chips" role="group" aria-labelledby="grp-label"></div>
+<input type="hidden" name="blood_group" id="hero-group">
+<div class="row"><div><label class="step-label" for="hero-city">2. City</label><select id="hero-city" name="city"></select></div><button class="btn" type="submit">3. Find donors</button></div>
+</form>
+<p class="hero-link"><a href="/post-request">Need blood for a patient? Post a request</a></p>
+</div>
+<aside class="card live" id="live-card" aria-label="Most urgent request" hidden></aside>
+</section>
+<section class="trust" aria-label="Why LifeLine">
+<div><h3>Admin-verified requests</h3><p class="mute">Every request is checked before donors see it.</p></div>
+<div><h3>Eligibility timer</h3><p class="mute">Donors are hidden while they recover.</p></div>
+<div><h3>Phone shared after accept</h3><p class="mute">Only city and area are public.</p></div>
+</section>
+<section aria-labelledby="active-title"><div class="sec-head"><h2 id="active-title">Active blood requests</h2><a href="/requests">View all</a></div><div class="grid" id="home-requests"></div></section>
+<section aria-labelledby="how-title"><div class="sec-head"><h2 id="how-title">How LifeLine works</h2></div>
+<ol class="steps"><li class="card"><h3>Search or post</h3><p class="mute">Find a donor or post a request with an urgency level.</p></li><li class="card"><h3>A donor accepts</h3><p class="mute">Eligible donors in your city respond.</p></li><li class="card"><h3>Contact is shared</h3><p class="mute">The donor’s phone appears only after they accept.</p></li></ol></section>
+<section class="band"><h2>Ready to help someone today?</h2><a class="btn" href="/register?role=donor">Register as a donor</a></section>
+</div>
+</main>
+<footer class="site-footer"><div class="wrap">
+<h2>LifeLine</h2>
+<p>LifeLine connects blood donors and requesters. It does not replace hospital blood banks. In an emergency also contact your nearest hospital. <a href="/faq">Eligibility &amp; FAQs</a> · <a href="/about">About</a></p>
+<p>CS344 Web Engineering project – Habibullah Khaliqyar, Faiq Ayoubi, Mohammad Soman Khan.</p>
+</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

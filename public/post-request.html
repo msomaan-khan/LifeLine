@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post a Request – LifeLine</title>
+<meta name="description" content="Post a blood request for admin approval.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap">
+<link rel="stylesheet" href="/css/style.css">
+<script src="/js/common.js" defer></script><script src="/js/post.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="logo" href="/" aria-label="LifeLine home"><svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 1C13 1 2 13 2 19a11 11 0 0 0 22 0C24 13 13 1 13 1z" fill="#C8283A"/><path d="M6 19h4l2-4 3 7 2-3h3" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>LifeLine</a>
+<nav class="main-nav" id="main-nav" aria-label="Main"><a href="/">Home</a><a href="/search">Search Donors</a><a href="/requests">Active Requests</a><a href="/faq">Eligibility &amp; FAQs</a><a href="/about">About</a></nav>
+<div class="actions" id="auth-out"><a class="link-btn wide-only" href="/login">Login</a><a class="btn outline wide-only" href="/register">Register</a><a class="btn" href="/post-request">Post request</a></div>
+<div class="actions" id="auth-in" hidden><a class="link-btn" href="/admin" id="admin-link" hidden>Admin</a><a class="link-btn" href="/dashboard" id="user-link">Dashboard</a><button class="btn outline" type="button" id="logout-btn">Log out</button></div>
+<button class="link-btn menu-btn" type="button" id="menu-btn" aria-controls="main-nav" aria-expanded="false">Menu</button>
+</div></header>
+<main id="main">
+<div class="wrap pg">
+<h1 class="page-title subtitle">Post a blood request</h1>
+<div class="card narrow" id="need-login" hidden><h2>Log in to post a request</h2><p class="mute subtitle">You need a requester account so donors can reach you after they accept.</p><div class="row"><a class="btn" href="/login?next=/post-request">Log in</a><a class="btn outline" href="/register?role=requester">Create account</a></div></div>
+<div class="card narrow" id="wrong-role" hidden><h2>Requester account needed</h2><p class="mute subtitle">You are logged in as a donor. Log out and use a requester account to post a request.</p></div>
+<div class="two" id="post-area" hidden><div class="card">
+<form id="post-form" novalidate>
+<div class="form-error" id="form-error" role="alert" hidden></div>
+<div class="f2"><div class="field"><label for="blood_group">Patient blood group</label><select id="blood_group" name="blood_group" required></select></div>
+<div class="field"><label for="units">Units needed</label><input id="units" name="units" type="number" min="1" max="6" value="1" required></div></div>
+<div class="f2"><div class="field"><label for="hospital">Hospital name</label><input id="hospital" name="hospital" maxlength="80" required autocomplete="off"></div>
+<div class="field"><label for="city">City</label><select id="city" name="city" required></select></div></div>
+<fieldset class="urgency" id="urgency"><legend>Urgency</legend>
+<label><input type="radio" name="urgency" value="critical" checked>Critical<small>Within hours</small></label>
+<label><input type="radio" name="urgency" value="urgent">Urgent<small>Within 24 hours</small></label>
+<label><input type="radio" name="urgency" value="planned">Planned<small>Within a week</small></label></fieldset>
+<div class="field"><label for="reason">Reason (optional)</label><textarea id="reason" name="reason" rows="3" maxlength="300"></textarea></div>
+<button class="btn" type="submit">Submit for approval</button>
+</form></div>
+<aside class="card"><h2 class="h3">What happens next</h2><ol class="timeline"><li>Admin checks your request</li><li>Matching donors see it on their dashboard</li><li>A donor accepts</li><li>The donor’s phone appears in your dashboard</li></ol><p class="mute" id="expiry-note">Requests expire after 48 hours unless renewed.</p></aside></div>
+<div class="card narrow" id="post-done" hidden><h2>Request submitted</h2><p class="mute subtitle" id="post-ref"></p><a class="btn" href="/dashboard">Go to my requests</a></div>
+</div>
+</main>
+<footer class="site-footer"><div class="wrap">
+<h2>LifeLine</h2>
+<p>LifeLine connects blood donors and requesters. It does not replace hospital blood banks. In an emergency also contact your nearest hospital. <a href="/faq">Eligibility &amp; FAQs</a> · <a href="/about">About</a></p>
+<p>CS344 Web Engineering project – Habibullah Khaliqyar, Faiq Ayoubi, Mohammad Soman Khan.</p>
+</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
