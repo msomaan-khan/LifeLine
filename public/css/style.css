@@ -181,3 +181,9 @@ details p{margin-top:8px;color:var(--mute)}
   .countdown{font-size:30px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Keep dashboard content inside narrow viewports. */
+.dash > *, .item > *, .f2 > * {min-width:0}
+#dash-body .card {overflow-wrap:anywhere}
+#dash-body .item-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media(max-width:480px){.grid,.articles{grid-template-columns:minmax(0,1fr)} .row>*{min-width:0} .side a{flex:none} #dash-body .item-actions .btn{width:100%}}
