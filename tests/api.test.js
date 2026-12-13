@@ -9,7 +9,7 @@ const app = require('../server');
 let server, base;
 
 before(() => new Promise(r => { server = app.listen(0, () => { base = `http://localhost:${server.address().port}`; r(); }); }));
-after(() => { server.closeAllConnections(); server.close(); for (const s of ['', '-wal', '-shm']) fs.rmSync(process.env.DB_FILE + s, { force: true }); });
+after(() => { server.closeAllConnections(); server.close(); require('../src/db').db.close(); for (const s of ['', '-wal', '-shm']) fs.rmSync(process.env.DB_FILE + s, { force: true }); });
 
 // Tiny client that keeps the session cookie between calls, like a browser.
 function client() {
