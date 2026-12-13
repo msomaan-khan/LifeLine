@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const hiddenMsg = inc.hidden_reason === 'eligibility' ? `You are in your recovery period, so requests are hidden for ${inc.days_until_eligible} more days.`
       : inc.hidden_reason === 'unavailable' ? 'You are marked as not available, so requests are hidden. Turn on availability to see them.' : '';
     return `<section id="overview"><div class="sec-head first"><h1 class="page-title">Welcome back, ${esc(p.name.split(' ')[0])}</h1>
-      <div class="avail"><span id="avail-label">${p.available ? 'Available to donate' : 'Not available'}</span>
+      <div class="avail"><span id="avail-label">Available to donate</span>
       <button class="switch" id="avail-switch" role="switch" aria-checked="${p.available}" aria-labelledby="avail-label"></button></div></div>
       <div class="card ring-card">${ring}<div><h2>${left ? `Eligible again in ${left} days` : 'You can donate now'}</h2>
       <p class="mute">Blood group ${esc(p.blood_group)} · ${esc(p.area)}, ${esc(p.city)} · Last donation: ${p.last_donation ? fmtDate(p.last_donation) : 'none recorded'}</p></div></div></section>
@@ -101,7 +101,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (b.id === 'avail-switch') {
         const on = b.getAttribute('aria-checked') !== 'true';
         await api('/api/me/availability', { method: 'PATCH', body: { available: on } });
-        toast(on ? 'You are visible to matching requests' : 'You are hidden from requests'); return render();
+        toast(on ? 'You are visible to matching requests' : 'You are hidden from requests');
+        await render(); $('#avail-switch').focus(); return;
       }
       if (b.dataset.respond) {
         const r = await api(`/api/requests/${b.dataset.id}/respond`, { method: 'POST', body: { action: b.dataset.respond } });
