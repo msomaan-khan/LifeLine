@@ -151,3 +151,16 @@ test('FR-12 accepted requests expire and cannot receive later responses', async 
   expireOldRequests();
   assert.equal(db.prepare('SELECT status FROM requests WHERE id = ?').get(created.body.id).status, 'expired');
 });
+
+test('Contact privacy: unrelated requester cannot see another request', async () => {
+  const c = await login('maria@lifeline.test');
+  const mine = (await c('GET', '/api/requests/mine')).body.requests;
+  assert.ok(!mine.some(r => r.hospital === 'Test Hospital'));
+  const publicRows = (await client()('GET', '/api/requests')).body.requests;
+  assert.ok(publicRows.every(r => !('phone' in r) && !('donors' in r)));
+});
+test('Registration rejects passwords exceeding bcrypt byte limit', async () => {
+  const r = await client()('POST', '/api/auth/register', {name:'Long Password',email:'long@example.com',password:'a'.repeat(72)+'1',role:'requester',phone:'0300 1234567'});
+  assert.equal(r.status,400);
+  assert.ok(r.body.errors.password);
+});
