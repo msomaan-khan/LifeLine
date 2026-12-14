@@ -205,3 +205,11 @@ details p{margin-top:8px;color:var(--mute)}
   .row > .btn{max-width:100%;white-space:normal}
   .table-wrap{max-width:100%;min-width:0}
 }
+
+/* Accessibility: separate readable link text from solid button backgrounds. */
+:root{--link-red:#A81F2F}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--link-red:#FF8995}}
+a,.btn.outline,.main-nav a[aria-current="page"]{color:var(--link-red)}
+.logo,.main-nav a:not([aria-current="page"]),.side a{color:var(--ink)}
+.site-footer a,.skip,.btn:not(.outline){color:#fff}
+.btn:disabled{color:var(--mute)}
