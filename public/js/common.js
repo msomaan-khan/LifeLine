@@ -93,3 +93,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   $('#logout-btn').addEventListener('click', async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = '/'; });
 });
+
+// Apply optional web fonts after their non-blocking stylesheet has loaded.
+const deferredFonts = document.querySelector('link[data-deferred-fonts]');
+if (deferredFonts) {
+  const applyFonts = () => { deferredFonts.media = 'all'; };
+  deferredFonts.addEventListener('load', applyFonts, { once: true });
+  if (deferredFonts.sheet) applyFonts();
+}
