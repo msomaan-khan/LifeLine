@@ -187,3 +187,21 @@ details p{margin-top:8px;color:var(--mute)}
 #dash-body .card {overflow-wrap:anywhere}
 #dash-body .item-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 @media(max-width:480px){.grid,.articles{grid-template-columns:minmax(0,1fr)} .row>*{min-width:0} .side a{flex:none} #dash-body .item-actions .btn{width:100%}}
+
+/* Mobile: allow intrinsic content to shrink and stack search controls. */
+@media (max-width:480px){
+  .wrap{padding-left:16px;padding-right:16px;min-width:0}
+  .site-header .wrap{height:auto;min-height:64px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px;gap:6px}
+  .site-header .logo{font-size:18px;gap:4px}
+  .site-header .actions{min-width:0;flex-wrap:wrap;gap:4px}
+  .site-header .actions .btn{padding:8px;font-size:13px}
+  .site-header .menu-btn{padding:8px 4px}
+  .main-nav{top:100%}
+  #search-form{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+  #search-form > *{min-width:0;width:100%}
+  .hero,.two,.dash,.steps,.trust,.f2,.urgency{grid-template-columns:minmax(0,1fr)}
+  .hero > *, .two > *, .card, .sec-head > *{min-width:0;max-width:100%}
+  .card,.subtitle,.sec-head,.site-footer{overflow-wrap:anywhere}
+  .row > .btn{max-width:100%;white-space:normal}
+  .table-wrap{max-width:100%;min-width:0}
+}
