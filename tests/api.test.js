@@ -202,3 +202,30 @@ test('Respond rules: invalid action, pending request and wrong role are rejected
   assert.equal((await donor('POST', `/api/requests/${pending.body.id}/respond`, { action: 'maybe' })).status, 400);
   assert.equal((await requester('POST', `/api/requests/${pending.body.id}/respond`, { action: 'accepted' })).status, 403);
 });
+
+// ---- Request workflow: renewal, reports and login checks ----
+test('FR-12 renewing an expired request puts it back to pending for admin review', async () => {
+  const { id, requester } = await acceptedRequest('Renew Hospital');
+  const { db, expireOldRequests } = require('../src/db');
+  db.prepare("UPDATE requests SET expires_at = datetime('now', '-1 minute') WHERE id = ?").run(id);
+  expireOldRequests();
+  assert.equal(db.prepare('SELECT status FROM requests WHERE id = ?').get(id).status, 'expired');
+  assert.equal((await requester('POST', `/api/requests/${id}/renew`)).status, 200);
+  assert.equal(db.prepare('SELECT status FROM requests WHERE id = ?').get(id).status, 'pending');
+});
+
+test('FR-14 reports are validated and need a login', async () => {
+  const { id } = await acceptedRequest('Report Hospital');
+  const donor = await login('bilal@lifeline.test');
+  assert.equal((await donor('POST', `/api/requests/${id}/report`, { reason: 'bad' })).status, 400);
+  assert.equal((await donor('POST', '/api/requests/999999/report', { reason: 'This request looks fake' })).status, 404);
+  assert.equal((await donor('POST', `/api/requests/${id}/report`, { reason: 'This request looks fake' })).status, 201);
+  assert.equal((await client()('POST', `/api/requests/${id}/report`, { reason: 'This request looks fake' })).status, 401);
+});
+
+test('Request pages need a login: anonymous users cannot respond, post or list their requests', async () => {
+  const anon = client();
+  assert.equal((await anon('POST', '/api/requests/1/respond', { action: 'accepted' })).status, 401);
+  assert.equal((await anon('POST', '/api/requests', { blood_group: 'O+', units: 1, hospital: 'Anon Hospital', city: 'Islamabad', urgency: 'urgent' })).status, 401);
+  assert.equal((await anon('GET', '/api/requests/mine')).status, 401);
+});
