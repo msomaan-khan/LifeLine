@@ -164,3 +164,41 @@ test('Registration rejects passwords exceeding bcrypt byte limit', async () => {
   assert.equal(r.status,400);
   assert.ok(r.body.errors.password);
 });
+// ---- Request workflow: ownership and state rules ----
+// Helper: ali posts a request, admin approves it, and a matching donor accepts it.
+async function acceptedRequest(hospital) {
+  const admin = await login('admin@lifeline.test');
+  const requester = await login('ali@lifeline.test');
+  const created = await requester('POST', '/api/requests', { blood_group: 'AB+', units: 1, hospital, city: 'Islamabad', urgency: 'urgent' });
+  assert.equal(created.status, 201);
+  assert.equal((await admin('POST', `/api/admin/requests/${created.body.id}/approve`)).status, 200);
+  const donor = await login('bilal@lifeline.test');
+  assert.equal((await donor('POST', `/api/requests/${created.body.id}/respond`, { action: 'accepted' })).status, 200);
+  return { id: created.body.id, requester, donor };
+}
+
+test('Ownership: another requester cannot fulfil or renew someone else\'s request', async () => {
+  const { id, requester } = await acceptedRequest('Ownership Hospital');
+  const donorId = (await requester('GET', '/api/requests/mine')).body.requests.find(r => r.id === id).donors[0].id;
+  const other = await login('maria@lifeline.test');
+  assert.equal((await other('POST', `/api/requests/${id}/fulfil`, { donor_id: donorId })).status, 404);
+  assert.equal((await other('POST', `/api/requests/${id}/renew`)).status, 404);
+  assert.ok(!(await other('GET', '/api/requests/mine')).body.requests.some(r => r.id === id));
+});
+
+test('Fulfil rules: only accepted requests, and only with a donor who accepted', async () => {
+  const requester = await login('ali@lifeline.test');
+  const pending = await requester('POST', '/api/requests', { blood_group: 'AB+', units: 1, hospital: 'Pending Hospital', city: 'Islamabad', urgency: 'planned' });
+  assert.equal((await requester('POST', `/api/requests/${pending.body.id}/fulfil`, { donor_id: 1 })).status, 409);
+  const { id, requester: owner } = await acceptedRequest('Fulfil Rules Hospital');
+  assert.equal((await owner('POST', `/api/requests/${id}/fulfil`, { donor_id: 999999 })).status, 400);
+});
+
+test('Respond rules: invalid action, pending request and wrong role are rejected', async () => {
+  const requester = await login('ali@lifeline.test');
+  const pending = await requester('POST', '/api/requests', { blood_group: 'AB+', units: 1, hospital: 'Not Approved Hospital', city: 'Islamabad', urgency: 'planned' });
+  const donor = await login('bilal@lifeline.test');
+  assert.equal((await donor('POST', `/api/requests/${pending.body.id}/respond`, { action: 'accepted' })).status, 409);
+  assert.equal((await donor('POST', `/api/requests/${pending.body.id}/respond`, { action: 'maybe' })).status, 400);
+  assert.equal((await requester('POST', `/api/requests/${pending.body.id}/respond`, { action: 'accepted' })).status, 403);
+});
