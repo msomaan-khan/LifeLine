@@ -84,12 +84,45 @@ const session = api('/api/auth/me').then(d => d.user).catch(() => null);
 
 document.addEventListener('DOMContentLoaded', async () => {
   const menu = $('#menu-btn'), nav = $('#main-nav');
-  menu.addEventListener('click', () => menu.setAttribute('aria-expanded', nav.classList.toggle('open')));
+  const compact = window.matchMedia('(max-width: 1060px)');
+  function setOpen(open) {
+    nav.classList.toggle('open', open);
+    menu.setAttribute('aria-expanded', String(open));
+  }
+  menu.addEventListener('click', () => {
+    const open = !nav.classList.contains('open');
+    setOpen(open);
+    // The navigation precedes its toggle in the document.
+    if (open) nav.querySelector('a')?.focus();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && nav.classList.contains('open')) {
+      setOpen(false);
+      menu.focus();
+    }
+  });
+  function dismissOutside(event) {
+    if (!nav.contains(event.target) && !menu.contains(event.target)) setOpen(false);
+  }
+  document.addEventListener('focusin', dismissOutside);
+  document.addEventListener('click', dismissOutside);
+  compact.addEventListener('change', () => {
+    const focused = nav.contains(document.activeElement);
+    setOpen(false);
+    if (compact.matches && focused) menu.focus();
+  });
   const user = await session;
   if (user) {
     $('#auth-out').hidden = true; $('#auth-in').hidden = false;
     $('#user-link').textContent = user.name.split(' ')[0];
     $('#admin-link').hidden = user.role !== 'admin';
+  } else {
+    // Reuse the signed-out actions hidden by the compact header.
+    for (const link of $$('#auth-out a.wide-only')) {
+      const item = link.cloneNode(true);
+      item.className = 'compact-auth';
+      nav.append(item);
+    }
   }
   $('#logout-btn').addEventListener('click', async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = '/'; });
 });

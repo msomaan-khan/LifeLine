@@ -164,3 +164,92 @@ test('Registration rejects passwords exceeding bcrypt byte limit', async () => {
   assert.equal(r.status,400);
   assert.ok(r.body.errors.password);
 });
+// ---- Request workflow: ownership and state rules ----
+// Helper: ali posts a request, admin approves it, and a matching donor accepts it.
+async function acceptedRequest(hospital) {
+  const admin = await login('admin@lifeline.test');
+  const requester = await login('ali@lifeline.test');
+  const created = await requester('POST', '/api/requests', { blood_group: 'AB+', units: 1, hospital, city: 'Islamabad', urgency: 'urgent' });
+  assert.equal(created.status, 201);
+  assert.equal((await admin('POST', `/api/admin/requests/${created.body.id}/approve`)).status, 200);
+  const donor = await login('bilal@lifeline.test');
+  assert.equal((await donor('POST', `/api/requests/${created.body.id}/respond`, { action: 'accepted' })).status, 200);
+  return { id: created.body.id, requester, donor };
+}
+
+test('Ownership: another requester cannot fulfil or renew someone else\'s request', async () => {
+  const { id, requester } = await acceptedRequest('Ownership Hospital');
+  const donorId = (await requester('GET', '/api/requests/mine')).body.requests.find(r => r.id === id).donors[0].id;
+  const other = await login('maria@lifeline.test');
+  assert.equal((await other('POST', `/api/requests/${id}/fulfil`, { donor_id: donorId })).status, 404);
+  assert.equal((await other('POST', `/api/requests/${id}/renew`)).status, 404);
+  assert.ok(!(await other('GET', '/api/requests/mine')).body.requests.some(r => r.id === id));
+});
+
+test('Fulfil rules: only accepted requests, and only with a donor who accepted', async () => {
+  const requester = await login('ali@lifeline.test');
+  const pending = await requester('POST', '/api/requests', { blood_group: 'AB+', units: 1, hospital: 'Pending Hospital', city: 'Islamabad', urgency: 'planned' });
+  assert.equal((await requester('POST', `/api/requests/${pending.body.id}/fulfil`, { donor_id: 1 })).status, 409);
+  const { id, requester: owner } = await acceptedRequest('Fulfil Rules Hospital');
+  assert.equal((await owner('POST', `/api/requests/${id}/fulfil`, { donor_id: 999999 })).status, 400);
+});
+
+test('Respond rules: invalid action, pending request and wrong role are rejected', async () => {
+  const requester = await login('ali@lifeline.test');
+  const pending = await requester('POST', '/api/requests', { blood_group: 'AB+', units: 1, hospital: 'Not Approved Hospital', city: 'Islamabad', urgency: 'planned' });
+  const donor = await login('bilal@lifeline.test');
+  assert.equal((await donor('POST', `/api/requests/${pending.body.id}/respond`, { action: 'accepted' })).status, 409);
+  assert.equal((await donor('POST', `/api/requests/${pending.body.id}/respond`, { action: 'maybe' })).status, 400);
+  assert.equal((await requester('POST', `/api/requests/${pending.body.id}/respond`, { action: 'accepted' })).status, 403);
+});
+
+// ---- Request workflow: renewal, reports and login checks ----
+test('FR-12 renewing an expired request puts it back to pending for admin review', async () => {
+  const { id, requester } = await acceptedRequest('Renew Hospital');
+  const { db, expireOldRequests } = require('../src/db');
+  db.prepare("UPDATE requests SET expires_at = datetime('now', '-1 minute') WHERE id = ?").run(id);
+  expireOldRequests();
+  assert.equal(db.prepare('SELECT status FROM requests WHERE id = ?').get(id).status, 'expired');
+  assert.equal((await requester('POST', `/api/requests/${id}/renew`)).status, 200);
+  assert.equal(db.prepare('SELECT status FROM requests WHERE id = ?').get(id).status, 'pending');
+});
+
+test('FR-14 reports are validated and need a login', async () => {
+  const { id } = await acceptedRequest('Report Hospital');
+  const donor = await login('bilal@lifeline.test');
+  assert.equal((await donor('POST', `/api/requests/${id}/report`, { reason: 'bad' })).status, 400);
+  assert.equal((await donor('POST', '/api/requests/999999/report', { reason: 'This request looks fake' })).status, 404);
+  assert.equal((await donor('POST', `/api/requests/${id}/report`, { reason: 'This request looks fake' })).status, 201);
+  assert.equal((await client()('POST', `/api/requests/${id}/report`, { reason: 'This request looks fake' })).status, 401);
+});
+
+test('Request pages need a login: anonymous users cannot respond, post or list their requests', async () => {
+  const anon = client();
+  assert.equal((await anon('POST', '/api/requests/1/respond', { action: 'accepted' })).status, 401);
+  assert.equal((await anon('POST', '/api/requests', { blood_group: 'O+', units: 1, hospital: 'Anon Hospital', city: 'Islamabad', urgency: 'urgent' })).status, 401);
+  assert.equal((await anon('GET', '/api/requests/mine')).status, 401);
+});
+test('Unknown API routes return JSON while missing pages return HTML', async () => {
+  const missing = await client()('GET', '/api/missing-route');
+  assert.equal(missing.status, 404);
+  assert.deepStrictEqual(missing.body, { error: 'Not found.' });
+  const page = await fetch(base + '/missing-page');
+  assert.equal(page.status, 404);
+  assert.match(page.headers.get('content-type'), /^text\/html/);
+  assert.match(await page.text(), /Page not found/i);
+});
+
+test('Malformed JSON returns a generic 400 without echoing input', async () => {
+  const res = await fetch(base + '/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: '{"email":"sample@example.test",'
+  });
+  assert.equal(res.status, 400);
+  assert.deepStrictEqual(await res.json(), { error: 'Invalid JSON.' });
+});
+
+test('Payloads above the 20 KiB JSON limit return 413', async () => {
+  const res = await client()('POST', '/api/auth/login', { extra: 'x'.repeat(20 * 1024) });
+  assert.equal(res.status, 413);
+  assert.deepStrictEqual(res.body, { error: 'Request body too large.' });
+});
