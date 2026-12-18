@@ -51,8 +51,9 @@ app.use((req, res) => res.status(404).sendFile(path.join(__dirname, 'public', '4
 
 // Last-resort error handler: log the details, never send stack traces to the browser.
 app.use((err, req, res, next) => {
-  console.error(err);
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request body too large.' });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON.' });
+  console.error(err.name, err.code || err.type || 'Unexpected server error');
   res.status(500).json({ error: 'Something went wrong. Please try again.' });
 });
 

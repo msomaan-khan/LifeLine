@@ -229,3 +229,27 @@ test('Request pages need a login: anonymous users cannot respond, post or list t
   assert.equal((await anon('POST', '/api/requests', { blood_group: 'O+', units: 1, hospital: 'Anon Hospital', city: 'Islamabad', urgency: 'urgent' })).status, 401);
   assert.equal((await anon('GET', '/api/requests/mine')).status, 401);
 });
+test('Unknown API routes return JSON while missing pages return HTML', async () => {
+  const missing = await client()('GET', '/api/missing-route');
+  assert.equal(missing.status, 404);
+  assert.deepStrictEqual(missing.body, { error: 'Not found.' });
+  const page = await fetch(base + '/missing-page');
+  assert.equal(page.status, 404);
+  assert.match(page.headers.get('content-type'), /^text\/html/);
+  assert.match(await page.text(), /Page not found/i);
+});
+
+test('Malformed JSON returns a generic 400 without echoing input', async () => {
+  const res = await fetch(base + '/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: '{"email":"sample@example.test",'
+  });
+  assert.equal(res.status, 400);
+  assert.deepStrictEqual(await res.json(), { error: 'Invalid JSON.' });
+});
+
+test('Payloads above the 20 KiB JSON limit return 413', async () => {
+  const res = await client()('POST', '/api/auth/login', { extra: 'x'.repeat(20 * 1024) });
+  assert.equal(res.status, 413);
+  assert.deepStrictEqual(res.body, { error: 'Request body too large.' });
+});
